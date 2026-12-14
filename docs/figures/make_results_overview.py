@@ -26,6 +26,7 @@ DOMAINS = {
 
 # (name, domain, speedup that sets the bar length (a (low, high) pair for a range), label, extrapolated estimate?, validation)
 PROJECTS = [
+    ("4DGaussians", "3d", 14.7124, "14.71×", False, "stat"),
     ("Motus", "emb", 9.59, "9.59×", False, "bitwise"),
     ("G-STAR", "img", (2.72, 6.18), "2.72–6.18×", False, "stat"),
     ("RAE", "img", 5.32, "5.32×", False, "stat"),
@@ -60,7 +61,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT", "nnU-Net"}
+COMMUNITY = {"4DGaussians", "RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT", "nnU-Net"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [

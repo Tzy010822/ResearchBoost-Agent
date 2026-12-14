@@ -2,9 +2,9 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-3 projects · [Original 3DGS](#original-3dgs) · [PIDG](#pidg) · [Faster-VGGT](#faster-vggt)
+4 projects · [Original 3DGS](#original-3dgs) · [PIDG](#pidg) · [Faster-VGGT](#faster-vggt) · [Faster-4DGaussians](#faster-4dgaussians)
 
-Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT is contributed by [@SuperFCR](https://github.com/SuperFCR) on one NVIDIA A100-SXM4-80GB with a frozen-judge four-gate `PASS` and end-to-end training/validation verification. Judge statuses are listed below.
+Original 3DGS and PIDG are contributed by [@HaoqinHong](https://github.com/HaoqinHong) on one NVIDIA A800-SXM4-80GB (shared GPU, original precision settings, task-metric validation). Faster-VGGT is contributed by [@SuperFCR](https://github.com/SuperFCR) and Faster-4DGaussians is contributed by [@Tzy010822](https://github.com/Tzy010822) on one NVIDIA A100-SXM4-80GB, each with a frozen-judge four-gate `PASS` and full end-to-end training/validation verification. Judge statuses are listed below.
 
 ## Original 3DGS
 
@@ -119,3 +119,35 @@ Executed via the unmodified upstream entrypoint `training/launch.py` (`seed=42`,
 Full end-to-end wall clock (including 5 GiB checkpoint load, cold Triton JIT, 41 steps, 6.17 GiB checkpoint write and held-out validation): `192.74 → 145.01 s` (**1.33×**). Both checkpoints (`1,341` keys) have `0` non-finite tensors and reload cleanly with `strict=True`.
 
 [Code & project README ↗](https://github.com/SuperFCR/Faster-VGGT) · [End-to-end validation ↗](https://github.com/SuperFCR/Faster-VGGT/blob/main/docs/validation.md) · [Frozen judge & measurement ↗](https://github.com/SuperFCR/Faster-VGGT/blob/main/docs/measurement.md) · [Final check JSON ↗](https://github.com/SuperFCR/Faster-VGGT/blob/main/results/final_check.json) · [Work log ↗](https://github.com/SuperFCR/Faster-VGGT/blob/main/WORK_LOG.md)
+
+## Faster-4DGaussians
+
+Contributed by [@Tzy010822](https://github.com/Tzy010822).
+
+**4DGaussians (`hustvl/4DGaussians @ 843d5ac`) · D-NeRF (`bouncingballs` & `lego`, frozen judge) + generalized HyperNeRF vrig (`broom2` & `vrig-3dprinter`)**
+
+| Item | Result |
+|---|---|
+| Speedup | **14.71×** (`14.7124×` geomean on the frozen D-NeRF judge: `bouncingballs` `15.54×`, `lego` `13.93×`, Tier `N1`) |
+| Generalized HyperNeRF | `broom2`: `11.33×` steady-state (`57.901 → 5.110 ms/step`), `9.17×` full E2E (`973.94 → 106.20 s`); `vrig-3dprinter`: `9.11×` steady-state (`78.481 → 8.615 ms/step`), `7.77×` full E2E (`1285.33 → 165.45 s`) |
+| Hardware | 1 × NVIDIA A100-SXM4-80GB, CUDA 13.0, PyTorch `2.14.1+cu130`, Python `3.13.16` |
+| Measurement scope | Steady-state fine-stage training (`5000 → 5700`, 100 warmup + 600 measured steps, cold compile cache): `bench.py check --final` A-B-A (`ref1 → cand → ref2`), `bouncingballs` `14.3616 → 0.9242 s` (`1.5403 ms/step`, `ref_drift = 0.37%`), `lego` `17.1079 → 1.2282 s` (`2.0470 ms/step`, `ref_drift = 0.11%`) |
+| Judge status | **`PASS` (`final: true`)** across all four gates (`configs/r13.json`, judged commit `fa5fcd8`); frozen `evaluator_sha256 = 55075248…a8d2` and `source_digest = fb72ba4f…b93a` unchanged throughout (`judge.sha256` 49/49 match); all 23 `OPT_*` switches default OFF and pass default-off compatibility across all 4 scenes |
+| Validation | Gate 3 (paired 600-step fine trajectories across seeds `[0, 1]` vs 8 frozen seeds at `3σ`): `equivalent` on both scenes (`bouncingballs` `0.03–0.39σ`, `test_psnr +0.39σ`; `lego` `0.01–0.79σ`, `test_psnr −0.46σ`); LOO calibration `0/27` variant rejections and `0/27` control passes (`1.25×` LR); full `3k+20k` D-NeRF + checkpoint resume and full `3k+14k` HyperNeRF E2E runs match baseline across PSNR, MS-SSIM, SSIM, LPIPS-vgg and LPIPS-alex |
+
+Thirteen autonomous optimization rounds behind default-off `OPT_*` switches (executed with Antigravity `agy` + Gemini 4 Neon `high`, cutting GPU launches from **797 → 33 kernels/step** on D-NeRF), followed by post-judge CUDA kernel generalization to real-world HyperNeRF (`C=16 / 3-scale`, `W=128`, `batch_size=2`, cutting launches from **770 → 67 kernels/step** and reaching **86.8–92.7% GPU busy**): (1) GPU-resident cameras, sync-free training loop eliminating `.item()`/`nonzero` stalls, dead deformation graph pruning, and fused Adam; (2) cooperative warp (`C=32`) and half-warp (`C=16`) CUDA HexPlane interpolation & SMEM time-slice backward kernels, 32×32 SMEM-tiled prep/finish transposes, and `float4` multi-plane TV/time-smoothness/L1 regularization; (3) zero-weight-reload persistent TF32 Tensor-Core Deformation MLP + 3 heads + activations (`mma.sync.aligned.m16n8k8` with zero-bank-conflict SMEM swizzle, extended to `W=128, in=48` via `grid=(36, 3)` head-parallel dispatch); (4) a 5-generation custom fast Gaussian rasterizer with 48B packed `RenderGaussian`, tight 1/16px AABB + exact analytic ellipse-rect culling (92.8–98.8% hit rate), exact 39-bit 5-pass CUB radix sort (`depth27`), 128-thread half-tile L1 sharing, zero-SMEM warp-independent backward, coalesced SH/Cov2D backward, and SFU `__expf`/`__fdividef`; and (5) pure C++ Direct-Grad autograd (with in-place view-2 accumulation eliminating 17 `add_` kernels/step at `batch_size=2`), single-launch `MegaAdam` (82.9% A100 HBM peak), and fused batch-2 L1 loss & densification stats.
+
+### End-to-end training & rendering quality (4 scenes, generalized codebase)
+
+Executed via unmodified `train.py` + `render.py` (`3k coarse + 20k fine` on D-NeRF; `3k coarse + 14k fine`, `batch_size=2`, `render_process=False` on HyperNeRF vrig, evaluated across all held-out test views):
+
+| Scene | Dataset | Steady Speedup (Ref → Opt) | Full Train Time (Ref → Opt) | E2E Speedup | PSNR ↑ (Ref → Opt, Δ) | MS-SSIM ↑ (Ref → Opt) | SSIM ↑ (Ref → Opt) | LPIPS-vgg ↓ (Ref → Opt) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `bouncingballs` | D-NeRF | **17.02×** (`24.582 → 1.444 ms`) | `530.88 → 56.64 s` | **9.37×** | `40.633 → 40.805` (**+0.171**) | `0.9955 → 0.9955` | `0.9943 → 0.9945` | `0.0150 → 0.0146` |
+| `lego` | D-NeRF | **13.51×** (`30.364 → 2.248 ms`) | `656.35 → 64.02 s` | **10.25×** | `25.041 → 25.035` (`−0.006`) | `0.9534 → 0.9534` | `0.9379 → 0.9381` | `0.0562 → 0.0562` |
+| `broom2` | HyperNeRF | **11.33×** (`57.901 → 5.110 ms`) | `973.94 → 106.20 s` | **9.17×** | `22.045 → 22.019` (`−0.026`) | `0.6903 → 0.6907` | `0.3677 → 0.3674` | `0.5548 → 0.5553` |
+| `vrig-3dprinter` | HyperNeRF | **9.11×** (`78.481 → 8.615 ms`) | `1285.33 → 165.45 s` | **7.77×** | `22.013 → 22.032` (**+0.019**) | `0.8079 → 0.8084` | `0.7057 → 0.7060` | `0.3228 → 0.3227` |
+
+In the automated harness `real-path.sh` verification on judged commit `fa5fcd8` (including checkpoint save & `--start_checkpoint` resume), D-NeRF full training ran in `568.83 → 53.89 s` (**10.56×**, PSNR `40.795 → 40.819 dB`) on `bouncingballs` and `674.19 → 61.38 s` (**10.98×**, PSNR `25.044 → 25.036 dB`) on `lego`.
+
+[Code & project README ↗](https://github.com/Tzy010822/Faster-4DGaussians) · [End-to-end validation ↗](https://github.com/Tzy010822/Faster-4DGaussians/blob/main/docs/validation.md) · [Frozen judge & measurement ↗](https://github.com/Tzy010822/Faster-4DGaussians/blob/main/docs/measurement.md) · [Final check JSON ↗](https://github.com/Tzy010822/Faster-4DGaussians/blob/main/results/final_check.json) · [Work log ↗](https://github.com/Tzy010822/Faster-4DGaussians/blob/main/WORK_LOG.md)

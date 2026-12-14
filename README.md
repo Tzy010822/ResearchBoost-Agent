@@ -63,7 +63,7 @@
 
 ## Highlights
 
-<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 9.59× faster across eight research domains: 31 projects, each measured against its own baseline." width="100%"></a>
+<a href="#results"><img src="docs/assets/readme/card-results-en.png" alt="Up to 14.71× faster across eight research domains: 32 projects, each measured against its own baseline." width="100%"></a>
 
 <a href="#quick-start"><img src="docs/assets/readme/card-prompt-en.png" alt="Paste one prompt into Codex or Claude Code; the agent finds the code, asks only what is yours to decide, and does the rest." width="100%"></a>
 
@@ -73,7 +73,7 @@
 
 ## Results
 
-<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 31 projects ranked by speedup over their own baselines, from 9.59× (Motus) to 1.13× (3DGS), with how each was validated" width="100%"></a>
+<a href="https://ai4ai-for-anything.github.io/#research"><img src="docs/figures/results-overview.svg" alt="All 32 projects ranked by speedup over their own baselines, from 14.71× (4DGaussians) to 1.13× (3DGS), with how each was validated" width="100%"></a>
 
 <img src="docs/figures/results-time.svg" alt="Baseline vs optimized time for six projects, such as Motus fine-tuning from 7.47 s to 0.78 s per iteration and the RoboTwin benchmark from 73.5 h to 16.8 h" width="100%">
 
@@ -166,13 +166,14 @@ Open a domain for the workloads, or the reports for experiment settings and vali
 
 
 <details>
-<summary><strong>3D Reconstruction</strong> · 3 projects — Original 3DGS, PIDG, VGGT</summary>
+<summary><strong>3D Reconstruction</strong> · 4 projects — Original 3DGS, PIDG, VGGT, 4DGaussians</summary>
 
 | Project | Workload | Speedup |
 |---|---|---:|
 | [Original 3DGS](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong) | Mip-NeRF360 · bonsai / bicycle / garden · complete 30,000-step pipelines | **1.13×** total; **1.07–1.29×** per scene |
 | [PIDG](https://github.com/HaoqinHong/Physics-Informed-Deformable-Gaussian-Splatting-ResearchBoost) by [@HaoqinHong](https://github.com/HaoqinHong) | dry_ice · optical-flow module group | **4.17×** |
 | [Faster-VGGT](https://github.com/SuperFCR/Faster-VGGT) by [@SuperFCR](https://github.com/SuperFCR) | VGGT-1B fine-tuning · Virtual KITTI 2.0.3 | **2.19×** (N2) / **1.86×** (N1) |
+| [Faster-4DGaussians](https://github.com/Tzy010822/Faster-4DGaussians) by [@Tzy010822](https://github.com/Tzy010822) | 4DGaussians training · D-NeRF (bouncingballs / lego) & HyperNeRF (broom2 / 3dprinter) | **14.71×** |
 
 [Measurement setup, image quality & validation →](docs/results/3d-reconstruction.md)
 
@@ -274,7 +275,7 @@ The quick start does this for you. By hand: read [AGENTS.md](AGENTS.md) and [doc
 
 | Path | Contents |
 |---|---|
-| [`docs/results/`](docs/results) | Results from 31 projects, grouped by domain, with measurement scope and validation records |
+| [`docs/results/`](docs/results) | Results from 32 projects, grouped by domain, with measurement scope and validation records |
 | [`docs/`](docs) | [Methodology](docs/methodology.md), [the judge](docs/judge.md), [goal mode](docs/goal-mode.md), [running a task](docs/run-a-task.md), [lessons from four tasks](docs/lessons.md) |
 | [`goal/`](goal) | Running one Codex, Claude Code or Antigravity `/goal` session on claw-orchestrator: the task scaffold, the sandbox, model access for each engine, run / status / steer / resume scripts and the final check, the watchdog, the brief for the formulating and supervising agent |
 | [`numerics/`](numerics) | The equivalence component every task judge copies and freezes: recording, bitwise and tiered comparison, paired-seed trajectories, the task adapter base class, a self-test |
