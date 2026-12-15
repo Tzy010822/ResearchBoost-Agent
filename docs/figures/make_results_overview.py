@@ -31,6 +31,7 @@ PROJECTS = [
     ("RAE", "img", 5.32, "5.32×", False, "stat"),
     ("Wan2.2-VSA", "vid", 5.2816, "5.28×", False, "stat"),
     ("SANA-WM", "vid", 4.8543, "4.85×", False, "stat"),
+    ("starVLA", "emb", 4.5922, "4.59×", False, "stat"),
     ("RoboTwin", "emb", 4.38, "4.38×", True, "bitwise"),
     ("PIDG (module)", "3d", 4.1749, "4.17×", False, "task"),
     ("FastWAM", "emb", 3.46, "3.46×", False, "task"),
@@ -60,7 +61,7 @@ PROJECTS = [
 ]
 
 # Projects contributed by the community; the leaderboard marks them with a people icon.
-COMMUNITY = {"RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT", "nnU-Net"}
+COMMUNITY = {"starVLA", "RF-DETR-Seg", "CoTracker3", "NanoChat", "LLM2Vec", "MiniMax-H3", "Wan2.2-VSA", "SANA-WM", "OpenWAM", "LLaVA-OneVision-2", "MetaQuery", "ProteinMPNN", "Protenix", "FermiNet", "State", "PIDG (module)", "3DGS", "SuperMimic", "VGGT", "nnU-Net"}
 
 # (name, domain, baseline, optimized, unit-formatted labels, speedup label, estimate?, en/zh scope, en/zh quality)
 SHOWCASE = [

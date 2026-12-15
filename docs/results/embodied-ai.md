@@ -2,7 +2,7 @@
 
 [← All results](README.md) · [ResearchBoost-Agent](../../README.md#results)
 
-5 projects · [RoboTwin](#faster-robotwin) · [Motus](#faster-motus) · [FastWAM](#faster-fastwam) · [OpenWAM](#openwam) · [SuperMimic](#faster-supermimic)
+6 projects · [RoboTwin](#faster-robotwin) · [Motus](#faster-motus) · [FastWAM](#faster-fastwam) · [OpenWAM](#openwam) · [SuperMimic](#faster-supermimic) · [starVLA](#faster-starvla)
 
 ## Faster-RoboTwin
 
@@ -78,3 +78,18 @@ The original `main` recomputed every layer (all-layer gradient checkpointing); t
 The official [SuperMimic](https://github.com/HybridRobotics/supermimic) with [mjlab_research](https://github.com/HybridRobotics/mjlab_research), task `SuperMimic-GenCoord-G1` on 4096 MuJoCo Warp envs, code defaults. Nine commits remove host syncs in the env step, replay sampling and normalizers, compile and horizontally fuse small kernels, skip unread observation groups and align a TF32 GEMM; precision, simulator and random-draw order are unchanged. The reference itself is not bitwise reproducible across processes, so the judge compares 20 training endpoints of an 800-iteration run against six reference seeds (largest deviation 1.53σ). Trained for 20,000 iterations with two seeds per arm and evaluated with the original code on all 40 clips, the benchmark return is 0.860 for the original and 0.862 for the optimized code.
 
 [Code & project README ↗](https://github.com/hwbhwbhwb/Faster-SuperMimic) · [Detailed evidence ↗](https://github.com/hwbhwbhwb/Faster-SuperMimic/blob/main/docs/measurement.md)
+
+## Faster-starVLA
+
+**StarVLA (`QwenPI_v3` / `QwenGR00T` / `QwenOFT`) full fine-tuning · LIBERO-Goal** · by [@Tzy010822](https://github.com/Tzy010822)
+
+| Item | Result |
+|---|---|
+| Speedup | **4.59×** (`4.5922×` official `check --final`; `4.61×` same-machine `QwenPI_v3`, `3.15×` `QwenGR00T`, `2.31×` `QwenOFT`) |
+| Hardware | 1 × A100-SXM4-80GB |
+| Measurement scope | `1,237.36 → 269.45 ms/step` steady state (`ref_pre → cand → ref_post`, `drift = 0.52%`, `spread = 0.33%`), peak VRAM `60.19 → 46.55 GB` (−13.64 GB), `97.3%` GPU busy |
+| Validation | Frozen 4-gate judge **8/8 `verify_case` PASS** (Tier `N1`, `max_rel_loss = 0.000746`, Gate 3 `+1.18σ / +0.18σ`, LOO `0/14` & `0/14`) · `real_path.sh` 3/3 PASS (`strict=True` upstream load, `predict_action` `rel_l2 = 1.739e-3`) |
+
+Full-parameter fine-tuning of [`starVLA/starVLA`](https://github.com/starVLA/starVLA) (`@ 68239d1`, `QwenPI_v3` + `Qwen3-VL-4B-Instruct`, 5.07B trainable parameters, `bs=8`, `R=8`) on `libero_goal`. All 38 switches live in shared modules and default OFF (verified `1.003×–1.007×` and byte-identical VRAM across all three frameworks), with opt-in one-click presets (`presets/fast.env` and strictly lossless full-FP32 DiT `presets/fast_lossless_n1.env` at `3.20×–3.22×`). Shared VLM, trainer, and optimizer optimizations (skipped `lm_head`, `use_cache=False`, GPU preprocessing, right-padded FA2 GQA, direct fast forward, deterministic Vision/LLM Triton kernels, 2-stream `cublasLt` GEMMs, whole-stage zero-copy CUDA Graphs with direct static grad assignment, and uint64-packed `TritonFusedAdamW` at `1.75–1.86 TB/s`) accelerate non-diffusion `QwenOFT` to **2.31×** (`−4.48 GB` VRAM); shared Action DiT KV deduplication, chunked compilation, and localized BF16 compute (keeping FP32 master weights, gradients, optimizer states, timestep/norms, and loss) accelerate `QwenGR00T` to **3.15×** (`−7.16 GB`) and `QwenPI_v3` (with bitwise-exact Triton Philox `sliced_dropout` dead-token skipping and 4D stacked projectors) to **4.59×** official / **4.61×** same-machine (`−13.64 GB`).
+
+[Code & project README ↗](https://github.com/Tzy010822/Faster-starVLA) · [Measurement scope ↗](https://github.com/Tzy010822/Faster-starVLA/blob/main/docs/measurement.md) · [Validation & cross-framework results ↗](https://github.com/Tzy010822/Faster-starVLA/blob/main/docs/validation.md)
